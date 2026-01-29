@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem OPR - SM St. Francis Xavier</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome (Ikon Visual) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- html2pdf.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdf4; /* Light Green background for the app */
+            overflow: hidden;
+        }
+
+        /* --- A4 PREVIEW CONTAINER --- */
+        #a4-preview-container {
+            width: 210mm;
+            height: 296mm; /* Saiz A4 Tetap */
+            margin: 0 auto;
+            position: relative;
+            background-color: white;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            color: #1f2937;
+        }
+
+        /* --- BACKGROUND ART (PENCIL STYLE) --- */
+        .bg-base-layer {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #dcfce7 0%, #ffffff 50%, #d1fae5 100%);
+            z-index: 0;
+        }
+        
+        /* Corak SVG (Pencil Art Sukan) */
+        .pencil-overlay {
+            position: absolute;
+            inset: 0;
+            opacity: 0.1;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23000' stroke-width='0.8'%3E%3Ccircle cx='20' cy='20' r='10'/%3E%3Cpath d='M15 15 L25 25 M25 15 L15 25'/%3E%3Cpath d='M80 80 Q90 70 95 80 T90 95'/%3E%3Cpath d='M10 80 L30 80 L20 60 Z'/%3E%3Cpath d='M60 20 L80 20'/%3E%3Ccircle cx='70' cy='20' r='8' stroke-dasharray='2,2'/%3E%3Cpath d='M50 50 Q60 40 70 50 T90 50'/%3E%3C/g%3E%3C/svg%3E");
+            z-index: 1;
+        }
+
+        /* --- CONTENT LAYER --- */
+        .content-layer {
+            position: relative;
+            z-index: 10;
+            padding: 10mm 12mm;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- DASHBOARD ELEMENTS --- */
+        .info-card {
+            background: white;
+            border-left: 4px solid #166534; /* Green-800 */
+            padding: 6px 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .card-label {
+            font-size: 8pt;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .card-value {
+            font-size: 10pt;
+            font-weight: 600;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+
+        /* --- TABLE STYLING --- */
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 9pt;
+            font-family: 'Roboto', sans-serif;
+            background: rgba(255,255,255,0.9);
+        }
+        .custom-table thead th {
+            background-color: #15803d; /* Green-700 */
+            color: white;
+            padding: 4px;
+            text-align: center;
+            border: 1px solid #14532d;
+            font-size: 8pt;
+            text-transform: uppercase;
+        }
+        .custom-table tbody td {
+            border: 1px solid #cbd5e1;
+            padding: 3px 5px;
+            color: #333;
+        }
+        .custom-table tbody tr:nth-child(even) {
+            background-color: #f0fdf4;
+        }
+
+        /* --- HEADER BOXES (REQ SPECIFIC) --- */
+        .header-title-green {
+            background-color: #064e3b; /* Hijau Gelap */
+            color: #facc15; /* Kuning */
+            font-weight: 800;
+            font-family: 'Roboto', sans-serif;
+            padding: 4px 10px;
+            display: inline-block;
+            font-size: 13pt;
+            border-radius: 2px;
+            margin-bottom: 2px;
+        }
+
+        .header-title-blue {
+            background-color: #1e3a8a; /* Biru Gelap */
+            color: #ffffff; /* Putih */
+            font-weight: 800;
+            font-family: 'Roboto', sans-serif;
+            padding: 3px 10px;
+            display: inline-block;
+            font-size: 11pt;
+            border-radius: 2px;
+        }
+
+        /* --- IMAGE GRID --- */
+        .img-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 5px;
+        }
+        .img-box {
+            height: 115px; /* Compact height */
+            border: 1px solid #94a3b8;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .img-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* --- IMPACT SECTION --- */
+        .impact-box {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid #16a34a;
+            border-radius: 4px;
+            padding: 6px;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <!-- NAVBAR -->
+    <nav class="bg-green-800 text-white p-3 shadow-lg flex-none z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-school text-yellow-300 text-xl"></i>
+                <h1 class="font-bold text-lg tracking-wide">SISTEM OPR SMSFX</h1>
+            </div>
+            <button onclick="generatePDF()" id="btnGenerate" class="bg-yellow-400 hover:bg-yellow-500 text-green-900 font-extrabold py-2 px-6 rounded shadow-lg transform hover:scale-105 transition flex items-center gap-2">
+                <i class="fa-solid fa-file-pdf"></i>
+                JANA PDF
+            </button>
+        </div>
+    </nav>
+
+    <!-- MAIN LAYOUT -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- LEFT PANEL: INPUT FORM -->
+        <div class="w-full md:w-2/5 bg-white border-r border-gray-200 p-6 overflow-y-auto pb-20 shadow-xl z-20">
+            
+            <form id="oprForm" onsubmit="return false;">
+                
+                <!-- TETAPAN TAHUN -->
+                <div class="mb-5 border-b pb-4">
+                    <label class="block text-green-800 font-bold mb-1 text-sm">Tahun Laporan</label>
+                    <input type="number" id="in_tahun" value="2026" class="w-full border-2 border-green-200 p-2 rounded text-center font-bold text-lg" oninput="updateText('tahun', this.value)">
+                </div>
+
+                <!-- 1. MAKLUMAT PROGRAM -->
+                <div class="mb-5">
+                    <h2 class="text-green-800 font-bold mb-3 flex items-center gap-2 border-b pb-1">
+                        <span class="bg-green-100 p-1 rounded text-xs"><i class="fa-solid fa-layer-group"></i></span> 1. Maklumat Program
+                    </h2>
+                    <div class="space-y-3">
+                        <input type="text" class="w-full border p-2 rounded text-sm" placeholder="Nama Aktiviti / Program" id="in_nama_prog" oninput="updateText('nama_prog', this.value)">
+                        
+                        <div class="grid grid-cols-2 gap-2">
+                            <select class="w-full border p-2 rounded text-sm" id="in_peringkat" onchange="updateText('peringkat', this.value)">
+                                <option value="">- Peringkat -</option>
+                                <option value="Sekolah">Sekolah</option>
+                                <option value="Daerah">Daerah</option>
+                                <option value="Negeri">Negeri</option>
+                                <option value="Kebangsaan">Kebangsaan</option>
+                            </select>
+                            <input type="text" class="w-full border p-2 rounded text-sm" placeholder="Pengelola" id="in_pengelola" oninput="updateText('pengelola', this.value)">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="date" class="w-full border p-2 rounded text-sm" id="in_tarikh" oninput="updateDate(this.value)">
+                            <input type="text" class="w-full border p-2 rounded text-sm" placeholder="Tempat" id="in_tempat" oninput="updateText('tempat', this.value)">
+                        </div>
+
+                        <textarea class="w-full border p-2 rounded text-sm" rows="2" placeholder="Pencapaian (Individu/Kumpulan)" id="in_pencapaian" oninput="updateText('pencapaian', this.value)"></textarea>
+                    </div>
+                </div>
+
+                <!-- 2. GURU PENGIRING -->
+                <div class="mb-5">
+                    <h2 class="text-green-800 font-bold mb-3 flex items-center gap-2 border-b pb-1">
+                        <span class="bg-green-100 p-1 rounded text-xs"><i class="fa-solid fa-user-tie"></i></span> 2. Guru Pengiring
+                    </h2>
+                    <div class="space-y-3">
+                        <input type="text" class="w-full border p-2 rounded text-sm" placeholder="Nama Guru" id="in_guru" oninput="updateText('guru', this.value)">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" class="w-full border p-2 rounded text-sm" placeholder="No. KP" id="in_kp_guru" oninput="updateText('kp_guru', this.value)">
+                            <input type="text" class="w-full border p-2 rounded text-sm" placeholder="No. Tel" id="in_tel_guru" oninput="updateText('tel_guru', this.value)">
+                        </div>
+                        <input type="text" class="w-full border p-2 rounded text-sm" placeholder="Catatan" id="in_catatan" oninput="updateText('catatan', this.value)">
+                    </div>
+                </div>
+
+                <!-- 3. PESERTA -->
+                <div class="mb-5">
+                    <h2 class="text-green-800 font-bold mb-3 flex items-center gap-2 border-b pb-1">
+                        <span class="bg-green-100 p-1 rounded text-xs"><i class="fa-solid fa-users"></i></span> 3. Maklumat Peserta
+                    </h2>
+                    <div class="bg-gray-50 p-2 rounded border mb-2">
+                        <div class="grid grid-cols-6 gap-1 mb-2">
+                            <input type="text" id="p_nama" placeholder="Nama" class="col-span-2 border p-1 text-xs rounded">
+                            <select id="p_jantina" class="border p-1 text-xs rounded"><option>L</option><option>P</option></select>
+                            <input type="text" id="p_kp" placeholder="No KP" class="col-span-1 border p-1 text-xs rounded">
+                            <input type="text" id="p_bangsa" placeholder="Bgs" class="col-span-1 border p-1 text-xs rounded">
+                            <input type="text" id="p_kelas" placeholder="Kls" class="col-span-1 border p-1 text-xs rounded">
+                        </div>
+                        <button onclick="addParticipant()" class="w-full bg-blue-600 text-white text-xs py-1 rounded hover:bg-blue-700">
+                            <i class="fa-solid fa-plus"></i> Tambah ke Jadual
+                        </button>
+                    </div>
+                    <button onclick="resetParticipants()" class="text-xs text-red-500 underline">Reset Peserta</button>
+                </div>
+
+                <!-- 4. DOKUMENTASI -->
+                <div class="mb-5">
+                    <h2 class="text-green-800 font-bold mb-3 flex items-center gap-2 border-b pb-1">
+                        <span class="bg-green-100 p-1 rounded text-xs"><i class="fa-solid fa-camera"></i></span> 4. Dokumentasi
+                    </h2>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input type="file" accept="image/*" class="text-xs" onchange="previewImage(this, 'img1')">
+                        <input type="file" accept="image/*" class="text-xs" onchange="previewImage(this, 'img2')">
+                        <input type="file" accept="image/*" class="text-xs" onchange="previewImage(this, 'img3')">
+                    </div>
+                </div>
+
+                <!-- 5. IMPAK -->
+                <div class="mb-5">
+                    <h2 class="text-green-800 font-bold mb-3 flex items-center gap-2 border-b pb-1">
+                        <span class="bg-green-100 p-1 rounded text-xs"><i class="fa-solid fa-chart-line"></i></span> 5. Impak Program
+                    </h2>
+                    <div class="space-y-2">
+                        <input type="text" class="w-full border p-2 rounded text-sm" placeholder="Impak 1" id="in_impak1" oninput="updateImpak()">
+                        <input type="text" class="w-full border p-2 rounded text-sm" placeholder="Impak 2" id="in_impak2" oninput="updateImpak()">
+                    </div>
+                </div>
+
+                <!-- PENGESAHAN -->
+                <div class="mb-8">
+                    <h2 class="text-green-800 font-bold mb-3 flex items-center gap-2 border-b pb-1">
+                        <span class="bg-green-100 p-1 rounded text-xs"><i class="fa-solid fa-pen-nib"></i></span> Pengesahan
+                    </h2>
+                    <input type="text" class="w-full border p-2 rounded text-sm mb-2" placeholder="Nama Penyedia" id="in_penyedia" oninput="updateText('penyedia', this.value.toUpperCase())">
+                    <select class="w-full border p-2 rounded text-sm" id="in_jawatan_penyedia" onchange="updateText('jawatan_penyedia', this.value)">
+                        <option value="Jurulatih">Jurulatih</option>
+                        <option value="Guru Pengiring">Guru Pengiring</option>
+                        <option value="Setiausaha Sukan">Setiausaha Sukan</option>
+                    </select>
+                </div>
+
+            </form>
+        </div>
+
+        <!-- RIGHT PANEL: PREVIEW AREA -->
+        <div class="w-full md:w-3/5 bg-gray-600 p-8 overflow-auto flex justify-center relative">
+            <div class="absolute top-2 left-0 w-full text-center text-white/50 text-xs font-bold tracking-widest pointer-events-none">PRATONTON A4 (LIVE)</div>
+            
+            <!-- A4 PAGE START -->
+            <div id="a4-preview-container">
+                
+                <!-- Backgrounds -->
+                <div class="bg-base-layer"></div>
+                <div class="pencil-overlay"></div>
+
+                <!-- Content Layer -->
+                <div class="content-layer">
+                    
+                    <!-- Header Section -->
+                    <div class="flex items-center gap-4 mb-3 border-b-2 border-green-800 pb-2">
+                        <!-- Logo -->
+                        <div class="w-[90px] flex-shrink-0 flex items-center justify-center">
+                            <img src="https://i.postimg.cc/jjCBnTqd/edited-LOGO-SMSFX.png" 
+                                 class="w-full h-auto object-contain" 
+                                 crossorigin="anonymous">
+                        </div>
+                        
+                        <!-- Titles -->
+                        <div class="flex-grow">
+                            <div class="header-title-green">
+                                LAPORAN PENYERTAAN AKTIVITI KOKURIKULUM & SUKAN
+                            </div><br>
+                            <div class="font-bold text-gray-800 text-lg leading-tight mt-1">
+                                SM. ST. FRANCIS XAVIER <span class="text-green-700 ml-2" id="out_tahun">2026</span>
+                            </div>
+                            <div class="header-title-blue mt-1">
+                                ONE PAGE REPORT
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 1. Maklumat Program (Dashboard) -->
+                    <div class="mb-3">
+                        <div class="flex items-center gap-2 mb-1">
+                            <div class="w-5 h-5 bg-green-800 text-white flex items-center justify-center rounded-full text-[10px] font-bold">1</div>
+                            <h3 class="font-bold text-green-900 uppercase text-xs">Maklumat Program</h3>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="info-card col-span-2">
+                                <span class="card-label"><i class="fa-solid fa-star text-yellow-500"></i> Nama Program</span>
+                                <span id="out_nama_prog" class="card-value text-blue-900 uppercase">-</span>
+                            </div>
+                            
+                            <div class="info-card">
+                                <span class="card-label"><i class="fa-solid fa-trophy text-green-600"></i> Peringkat</span>
+                                <span id="out_peringkat" class="card-value">-</span>
+                            </div>
+                            
+                            <div class="info-card">
+                                <span class="card-label"><i class="fa-solid fa-building text-green-600"></i> Pengelola</span>
+                                <span id="out_pengelola" class="card-value">-</span>
+                            </div>
+
+                            <div class="info-card">
+                                <span class="card-label"><i class="fa-regular fa-calendar text-green-600"></i> Tarikh</span>
+                                <span id="out_tarikh" class="card-value">-</span>
+                            </div>
+
+                            <div class="info-card">
+                                <span class="card-label"><i class="fa-solid fa-location-dot text-green-600"></i> Tempat</span>
+                                <span id="out_tempat" class="card-value">-</span>
+                            </div>
+
+                             <div class="info-card col-span-2 border-l-red-500">
+                                <span class="card-label"><i class="fa-solid fa-medal text-red-500"></i> Pencapaian</span>
+                                <span id="out_pencapaian" class="card-value font-bold">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Maklumat Guru Pengiring -->
+                    <div class="mb-3">
+                        <div class="flex items-center gap-2 mb-1">
+                            <div class="w-5 h-5 bg-green-800 text-white flex items-center justify-center rounded-full text-[10px] font-bold">2</div>
+                            <h3 class="font-bold text-green-900 uppercase text-xs">Guru Pengiring</h3>
+                        </div>
+                        <div class="bg-white border border-green-300 p-2 rounded shadow-sm text-xs flex justify-between">
+                            <div>
+                                <div class="font-bold text-gray-900 uppercase"><i class="fa-solid fa-user-tie mr-1"></i> <span id="out_guru">-</span></div>
+                                <div class="text-gray-600 mt-1 flex gap-3">
+                                    <span>ID: <span id="out_kp_guru">-</span></span>
+                                    <span>Tel: <span id="out_tel_guru">-</span></span>
+                                </div>
+                            </div>
+                            <div class="text-right border-l pl-2">
+                                <div class="text-[10px] text-gray-500 uppercase font-bold">Catatan</div>
+                                <div id="out_catatan" class="italic text-gray-800">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Maklumat Peserta -->
+                    <div class="mb-3 flex-grow">
+                        <div class="flex items-center gap-2 mb-1">
+                            <div class="w-5 h-5 bg-green-800 text-white flex items-center justify-center rounded-full text-[10px] font-bold">3</div>
+                            <h3 class="font-bold text-green-900 uppercase text-xs">Peserta Terlibat</h3>
+                        </div>
+                        
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th width="5%">Bil</th>
+                                    <th width="40%" class="text-left pl-2">Nama Murid</th>
+                                    <th width="10%">Jantina</th>
+                                    <th width="20%">No. KP</th>
+                                    <th width="10%">Bangsa</th>
+                                    <th width="15%">Kelas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="participant_table_body">
+                                <tr>
+                                    <td class="text-center">1</td>
+                                    <td>-</td>
+                                    <td class="text-center">-</td>
+                                    <td class="text-center">-</td>
+                                    <td class="text-center">-</td>
+                                    <td class="text-center">-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="text-[9px] text-gray-500 italic mt-1 flex items-center gap-1">
+                            <i class="fa-solid fa-paperclip"></i> Nota: Jika bilangan murid ramai, sila rujuk lampiran senarai kehadiran penuh.
+                        </div>
+                    </div>
+
+                    <!-- 4. Dokumentasi -->
+                    <div class="mb-3">
+                        <div class="flex items-center gap-2 mb-1">
+                            <div class="w-5 h-5 bg-green-800 text-white flex items-center justify-center rounded-full text-[10px] font-bold">4</div>
+                            <h3 class="font-bold text-green-900 uppercase text-xs">Dokumentasi</h3>
+                        </div>
+                        <div class="img-grid">
+                            <div class="img-box"><img id="out_img1" src="" class="hidden"></div>
+                            <div class="img-box"><img id="out_img2" src="" class="hidden"></div>
+                            <div class="img-box"><img id="out_img3" src="" class="hidden"></div>
+                        </div>
+                    </div>
+
+                    <!-- 5. Impak Program -->
+                    <div class="mb-2">
+                        <div class="flex items-center gap-2 mb-1">
+                            <div class="w-5 h-5 bg-green-800 text-white flex items-center justify-center rounded-full text-[10px] font-bold">5</div>
+                            <h3 class="font-bold text-green-900 uppercase text-xs">Impak Program</h3>
+                        </div>
+                        <div class="impact-box text-xs">
+                            <ul class="list-disc list-inside text-gray-800" id="out_impak_list">
+                                <li>-</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="flex justify-between items-end mt-auto pt-2 border-t-2 border-green-800">
+                        
+                        <!-- Left -->
+                        <div class="w-5/12 text-xs text-gray-900">
+                            <p class="mb-6 italic font-semibold">Disediakan oleh :</p>
+                            <p class="font-bold uppercase underline text-sm" id="out_penyedia">................................................</p>
+                            <p class="font-semibold" id="out_jawatan_penyedia">Jurulatih/Guru Pengiring</p>
+                            <p class="text-[10px] text-gray-500 mt-1" id="footer_date">Tarikh: -</p>
+                        </div>
+
+                        <!-- Right -->
+                        <div class="w-5/12 text-xs text-right text-gray-900">
+                            <p class="mb-6 italic font-semibold">Disahkan oleh :</p>
+                            <p class="font-bold uppercase underline text-sm">ANGELA ANN DAVID</p>
+                            <p class="font-semibold">PK Kokurikulum</p>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+            <!-- A4 PAGE END -->
+
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Text Update Helper ---
+        function updateText(id, value) {
+            const el = document.getElementById('out_' + id);
+            if(el) {
+                if(value.trim() === "") el.innerText = "-";
+                else el.innerText = value;
+            }
+        }
+
+        // --- 2. Date Formatter ---
+        function updateDate(val) {
+            if(!val) {
+                document.getElementById('out_tarikh').innerText = "-";
+                return;
+            }
+            const date = new Date(val);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            document.getElementById('out_tarikh').innerText = `${day}/${month}/${year}`;
+        }
+
+        // --- 3. Impak Updater ---
+        function updateImpak() {
+            const i1 = document.getElementById('in_impak1').value;
+            const i2 = document.getElementById('in_impak2').value;
+            const list = document.getElementById('out_impak_list');
+            
+            let html = "";
+            if(i1) html += `<li>${i1}</li>`;
+            else html += `<li>-</li>`;
+            
+            if(i2) html += `<li>${i2}</li>`;
+            
+            list.innerHTML = html;
+        }
+
+        // --- 4. Image Preview ---
+        function previewImage(input, imgId) {
+            const file = input.files[0];
+            const imgEl = document.getElementById('out_' + imgId);
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imgEl.src = e.target.result;
+                    imgEl.classList.remove('hidden');
+                    imgEl.parentElement.style.background = "#fff";
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // --- 5. Participant Table Logic ---
+        let pCount = 0;
+        const maxRows = 6; // Limit to keep 1 page layout intact
+
+        function addParticipant() {
+            const nama = document.getElementById('p_nama').value;
+            const jantina = document.getElementById('p_jantina').value;
+            const kp = document.getElementById('p_kp').value;
+            const bangsa = document.getElementById('p_bangsa').value;
+            const kelas = document.getElementById('p_kelas').value;
+
+            if(!nama) return alert("Sila isi nama murid");
+
+            const tbody = document.getElementById('participant_table_body');
+            
+            if(pCount === 0) tbody.innerHTML = ''; // Clear default dash
+            
+            if(pCount >= maxRows) {
+                alert("Maksimum 6 murid untuk paparan ini bagi memastikan 1 mukasurat. Sila gunakan lampiran.");
+                return;
+            }
+
+            pCount++;
+            const row = `
+                <tr class="text-[10px]">
+                    <td class="text-center">${pCount}</td>
+                    <td class="font-semibold pl-2">${nama.toUpperCase()}</td>
+                    <td class="text-center">${jantina}</td>
+                    <td class="text-center">${kp}</td>
+                    <td class="text-center">${bangsa}</td>
+                    <td class="text-center">${kelas}</td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+
+            // Clear inputs
+            document.getElementById('p_nama').value = '';
+            document.getElementById('p_kp').value = '';
+            document.getElementById('p_bangsa').value = '';
+            document.getElementById('p_kelas').value = '';
+        }
+
+        function resetParticipants() {
+            pCount = 0;
+            document.getElementById('participant_table_body').innerHTML = `<tr><td class="text-center">1</td><td>-</td><td class="text-center">-</td><td class="text-center">-</td><td class="text-center">-</td><td class="text-center">-</td></tr>`;
+        }
+
+        // --- 6. Auto Date Footer ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date();
+            document.getElementById('footer_date').innerText = "Tarikh Laporan: " + today.toLocaleDateString('ms-MY');
+        });
+
+        // --- 7. Generate PDF ---
+        function generatePDF() {
+            const element = document.getElementById('a4-preview-container');
+            const btn = document.getElementById('btnGenerate');
+            const originalText = btn.innerHTML;
+
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> MENJANA...`;
+            btn.disabled = true;
+
+            const opt = {
+                margin:       0,
+                filename:     'Laporan_OPR_SMSFX.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, scrollY: 0 },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }).catch(error => {
+                console.error("PDF Error:", error);
+                alert("Ralat. Sila cuba lagi.");
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>
